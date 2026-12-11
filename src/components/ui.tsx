@@ -544,7 +544,10 @@ export function formatDateTime(value?: string | null): string {
   if (!value) return "—";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "—";
+  // Сервер живёт в UTC, а команда — в Таиланде/на Бали: без явной зоны
+  // время «Обновлено» отставало на 7 часов (15:36 показывалось как 08:36).
   return d.toLocaleString("ru-RU", {
+    timeZone: "Asia/Bangkok",
     day: "2-digit",
     month: "short",
     hour: "2-digit",

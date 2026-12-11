@@ -6,7 +6,7 @@
  * Если бы форма записи жила в двух местах, она бы разошлась — и страница
  * однажды перестала бы понимать то, что записал таймер.
  */
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db/client";
 import type { SyncResult } from "./sync";
 
@@ -47,4 +47,27 @@ export async function readLastSyncResult(): Promise<StoredResult | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Когда данные из Ainur обновлялись в последний раз — по ЛЮБОМУ источнику:
+ * кнопка «Обновить», ночной запуск по расписанию или отдельный шаг
+ * (только товары / только продажи). Берём самое позднее из сохранённого
+ * итога последнего запуска и из журнала запусков (sync_runs, только
+ * успешные шаги), чтобы метка «обновлено» не застревала, если итог по
+ * какой-то причине не записался.
+ */
+export async function readLastUpdatedAt(): Promise<string | null> {
+  const stored = await readLastSyncResult();
+  const [run] = await db
+    .select({
+      at: sql<string | null>`max(coalesce(${schema.syncRuns.finishedAt}, ${schema.syncRuns.startedAt}))`,
+    })
+    .from(schema.syncRuns)
+    .where(eq(schema.syncRuns.status, "OK"));
+  const candidates = [stored?.at ?? null, run?.at ?? null].filter(
+    (x): x is string => !!x && !Number.isNaN(new Date(x).getTime()),
+  );
+  if (candidates.length === 0) return null;
+  return candidates.reduce((a, b) => (new Date(a) >= new Date(b) ? a : b));
 }

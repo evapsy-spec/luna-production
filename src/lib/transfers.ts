@@ -40,7 +40,7 @@ import {
   type PointSales,
   type ReasonCode,
 } from "@/lib/transfers/logic";
-import { readLastSyncResult } from "@/lib/ainur/last-result";
+import { readLastUpdatedAt } from "@/lib/ainur/last-result";
 import type {
   TransferTableRow,
   NegativeStockIssue,
@@ -81,7 +81,7 @@ export async function getTransferRecommendations(
   const phuketId = idByName.get(PHUKET);
   const phanganId = idByName.get(PHANGAN);
 
-  const lastSync = await readLastSyncResult();
+  const lastUpdatedAt = await readLastUpdatedAt();
 
   // «Неактуально» с конкретной вкладки (см. schema.transferDismissals) —
   // ключ variantId|route, применяется один раз ниже, при сборке routes.
@@ -95,7 +95,7 @@ export async function getTransferRecommendations(
   const empty: TransferResult = {
     routes: TRANSFER_ROUTES.map((route) => ({ route, rows: [] })),
     negativeIssues: [],
-    lastUpdatedAt: lastSync?.at ?? null,
+    lastUpdatedAt,
     brands: [],
     collections: [],
   };
@@ -760,7 +760,7 @@ export async function getTransferRecommendations(
   return {
     routes,
     negativeIssues,
-    lastUpdatedAt: lastSync?.at ?? null,
+    lastUpdatedAt,
     brands: [...brandsSeen].sort((a, b) =>
       a === DEFAULT_BRAND ? -1 : b === DEFAULT_BRAND ? 1 : a.localeCompare(b),
     ),
